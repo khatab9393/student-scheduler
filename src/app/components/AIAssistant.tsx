@@ -267,9 +267,9 @@ function MessageBubble({ msg, animate }: { msg: Message; animate: boolean }) {
       <div style={{
         maxWidth: "88%", padding: "9px 13px", fontSize: "13px", lineHeight: "1.6",
         borderRadius: msg.role === "user" ? "14px 14px 4px 14px" : "14px 14px 14px 4px",
-        backgroundColor: msg.role === "user" ? "#7f1d1d" : "#ffffff",
-        color: msg.role === "user" ? "white" : "#111827",
-        border: msg.role === "assistant" ? "1px solid #e5e7eb" : "none",
+        backgroundColor: msg.role === "user" ? "#5b21b6" : "#ede9fe",
+        color: msg.role === "user" ? "white" : "#1e1b4b",
+        border: "none",
         whiteSpace: "pre-wrap",
       }}>
         {text}
@@ -528,7 +528,7 @@ export default function AIAssistant({
   const clashCount = getAllClashes(currentClasses).length
 
   return (
-    <div style={{ position: "relative", display: "inline-flex", flexShrink: 0 }}>
+    <div className="fixed bottom-5 right-4 lg:bottom-6 lg:right-6 z-[1000]">
       {/* Anchor button (inline, sits next to the search bar) */}
       <button
         onClick={() => setIsOpen(o => !o)}
@@ -537,13 +537,13 @@ export default function AIAssistant({
         style={{
           position: "relative", zIndex: 1000, flexShrink: 0,
           width: "44px", height: "44px", borderRadius: "50%",
-          backgroundColor: "#7f1d1d", color: "white", border: "none",
+          backgroundColor: "#5b21b6", color: "white", border: "none",
           cursor: "pointer", boxShadow: "0 4px 12px rgba(0,0,0,0.22)",
           display: "flex", alignItems: "center", justifyContent: "center",
           fontSize: "18px", transition: "background-color 0.2s",
         }}
-        onMouseEnter={e => (e.currentTarget.style.backgroundColor = "#991b1b")}
-        onMouseLeave={e => (e.currentTarget.style.backgroundColor = "#7f1d1d")}
+        onMouseEnter={e => (e.currentTarget.style.backgroundColor = "#6d28d9")}
+        onMouseLeave={e => (e.currentTarget.style.backgroundColor = "#5b21b6")}
       >
         {isOpen ? "✕" : <AIIcon size={20} />}
         {!isOpen && clashCount > 0 && (
@@ -559,28 +559,17 @@ export default function AIAssistant({
         )}
       </button>
 
-      <style>{`
-        @media (max-width: 640px) {
-          .ai-assistant-anchor {
-            position: fixed !important;
-            bottom: 18px !important;
-            right: 18px !important;
-            z-index: 1000 !important;
-            box-shadow: 0 4px 16px rgba(0,0,0,0.35) !important;
-          }
-        }
-      `}</style>
 
       {isOpen && (
         <div style={{
-          position: "absolute", top: 0, right: "calc(100% + 10px)", zIndex: 999,
-          width: "370px", maxHeight: "560px", borderRadius: "16px",
+          position: "absolute", bottom: "calc(100% + 12px)", right: 0, zIndex: 999,
+          width: "min(370px, calc(100vw - 32px))", maxHeight: "min(560px, 70vh)", borderRadius: "16px",
           boxShadow: "0 8px 32px rgba(0,0,0,0.18)", backgroundColor: "#fff",
           display: "flex", flexDirection: "column", overflow: "hidden",
           border: "1px solid #e5e7eb",
         }}>
           {/* Header */}
-          <div style={{ backgroundColor: "#7f1d1d", color: "white", padding: "14px 18px", display: "flex", alignItems: "center", gap: "10px" }}>
+          <div style={{ backgroundColor: "#5b21b6", color: "white", padding: "14px 18px", display: "flex", alignItems: "center", gap: "10px" }}>
             <span style={{ display: "flex" }}><AIIcon size={20} /></span>
             <div>
               <div style={{ fontWeight: 700, fontSize: "14px" }}>{t("aiTitle")}</div>
@@ -606,7 +595,7 @@ export default function AIAssistant({
           </div>
 
           {/* Messages */}
-          <div style={{ flex: 1, overflowY: "auto", padding: "14px", display: "flex", flexDirection: "column", gap: "10px", backgroundColor: "#f9fafb" }}>
+          <div style={{ flex: 1, overflowY: "auto", padding: "14px", display: "flex", flexDirection: "column", gap: "10px", backgroundColor: "#faf8ff" }}>
             {messages.map((msg, i) => (
               <MessageBubble key={i} msg={msg} animate={i === lastMsgIndex} />
             ))}
@@ -666,14 +655,14 @@ export default function AIAssistant({
                 flex: 1, resize: "none", border: "1px solid #d1d5db", borderRadius: "10px",
                 padding: "8px 11px", fontSize: "13px", fontFamily: "inherit", outline: "none", lineHeight: "1.4",
               }}
-              onFocus={e => (e.target.style.borderColor = "#7f1d1d")}
+              onFocus={e => (e.target.style.borderColor = "#5b21b6")}
               onBlur={e => (e.target.style.borderColor = "#d1d5db")}
             />
             <button
               onClick={sendMessage}
               disabled={isLoading || !input.trim()}
               style={{
-                backgroundColor: isLoading || !input.trim() ? "#d1d5db" : "#7f1d1d",
+                backgroundColor: isLoading || !input.trim() ? "#d1d5db" : "#5b21b6",
                 color: "white", border: "none", borderRadius: "10px",
                 padding: "10px 13px", cursor: isLoading || !input.trim() ? "not-allowed" : "pointer",
                 fontSize: "15px", flexShrink: 0,

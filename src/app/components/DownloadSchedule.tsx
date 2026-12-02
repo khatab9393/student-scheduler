@@ -74,9 +74,11 @@ export default function DownloadSchedule({
   return (
     <button
       onClick={handleDownload}
-      className="text-sm px-4 py-2 bg-blue-600 text-white rounded shadow hover:bg-blue-700 transition"
+      title={t("downloadSchedule")}
+      aria-label={t("downloadSchedule")}
+      className="h-11 w-11 flex items-center justify-center rounded-xl bg-white border border-purple-100 text-purple-900 shadow-sm hover:bg-purple-50 transition"
     >
-      {t("downloadSchedule")}
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
     </button>
   )
 }

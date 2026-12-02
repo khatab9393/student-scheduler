@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useRef } from "react"
+import React from "react"
 import type { ClassItem } from "./ClassList"
 import { useDrop } from "react-dnd"
 import { ItemTypes } from "../utils/DragTypes"
@@ -11,30 +11,25 @@ import { normalizeDay } from "../utils/days"
 
 const schedule = [
   "08:30", "09:30", "10:30", "11:30", "12:30",
-  "13:30", "14:30", "15:30", "16:30", "17:30"
+  "13:30", "14:30", "15:30", "16:30", "17:30",
 ]
-
 const days = ["MON", "TUE", "WED", "THU", "FRI"]
-
 const dayMap: Record<string, string> = {
-  Monday: "MON",
-  Tuesday: "TUE",
-  Wednesday: "WED",
-  Thursday: "THU",
-  Friday: "FRI"
+  Monday: "MON", Tuesday: "TUE", Wednesday: "WED", Thursday: "THU", Friday: "FRI",
 }
-
-const reverseDayMap = Object.fromEntries(
-  Object.entries(dayMap).map(([k, v]) => [v, k])
-)
+const reverseDayMap = Object.fromEntries(Object.entries(dayMap).map(([k, v]) => [v, k]))
+const ROW_H = 64 // px per one-hour row
+const GRID = "grid grid-cols-[42px_repeat(5,minmax(0,1fr))] sm:grid-cols-[64px_repeat(5,minmax(0,1fr))]"
 
 function normalizeTime(time: string): string {
-  const [hour, minute] = time.split(":")
-  return `${hour.padStart(2, "0")}:${minute.padStart(2, "0")}`
+  const [hour = "", minute = ""] = (time || "").split(":")
+  return `${hour.padStart(2, "0")}:${minute.slice(0, 2).padStart(2, "0")}`
 }
-
-// A class belongs to the row of the last slot that starts at or before it, so a class at
-// 09:00 still shows up (in the 08:30 row, with its real time written in the cell).
+const toMin = (t: string) => {
+  const [h, m] = normalizeTime(t).split(":").map(Number)
+  return h * 60 + m
+}
+// A class belongs to the row of the last slot that starts at or before it.
 function slotFor(timeStart: string): string | null {
   const t = normalizeTime(timeStart)
   if (!/^\d{2}:\d{2}$/.test(t)) return null
@@ -42,22 +37,77 @@ function slotFor(timeStart: string): string | null {
   for (const slot of schedule) if (slot <= t) found = slot
   return found
 }
-
 function calculateEndTime(start: string): string {
   const [hour, minute] = start.split(":").map(Number)
-  const endHour = hour + 1
-  return `${String(endHour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`
+  return `${String(hour + 1).padStart(2, "0")}:${String(minute).padStart(2, "0")}`
 }
 
-function hasInternalClash(classes: ClassItem[]): boolean {
-  for (let i = 0; i < classes.length; i++) {
-    for (let j = i + 1; j < classes.length; j++) {
-      if (isClashing(classes[i], [classes[j]]).length > 0) {
-        return true
-      }
-    }
-  }
-  return false
+interface CellProps {
+  day: string
+  time: string
+  items: ClassItem[]
+  allClasses: ClassItem[]
+  onMoveClass: (from: ClassItem, to: ClassItem) => void
+}
+
+function Cell({ day, time, items, allClasses, onMoveClass }: CellProps) {
+  const { t } = useLanguage()
+  const clash = items.some((a, i) => items.some((b, j) => j > i && isClashing(a, [b]).length > 0))
+
+  const [{ isOver }, dropRef] = useDrop(
+    () => ({
+      accept: ItemTypes.CLASS,
+      drop: (dragged: ClassItem) => {
+        const newClass: ClassItem = {
+          ...dragged,
+          day: reverseDayMap[day],
+          timeStart: time,
+          timeEnd: calculateEndTime(time),
+        }
+        if (dragged.name === newClass.name && dragged.day === newClass.day && dragged.timeStart === newClass.timeStart) return
+        const conflicts = isClashing(newClass, allClasses, dragged)
+        if (conflicts.length > 0) {
+          window.dispatchEvent(
+            new CustomEvent("schedule-warning", {
+              detail: t("clashWith", {
+                list: conflicts.map((c) => t("clashItem", { name: c.name, start: c.timeStart, end: c.timeEnd })).join(", "),
+              }),
+            })
+          )
+        }
+        onMoveClass(dragged, newClass)
+      },
+      collect: (monitor) => ({ isOver: monitor.isOver() }),
+    }),
+    [allClasses, day, time, onMoveClass, t]
+  )
+
+  return (
+    <div
+      ref={(el) => { dropRef(el) }}
+      style={{ height: ROW_H }}
+      className={`relative border-b border-r border-purple-100 transition-colors ${isOver ? "bg-purple-100" : clash ? "bg-red-50" : "bg-white"}`}
+    >
+      {items.map((cls, i) => {
+        const dur = Math.max(toMin(cls.timeEnd) - toMin(cls.timeStart), 30)
+        const top = ((toMin(cls.timeStart) - toMin(time)) / 60) * ROW_H
+        return (
+          <DraggableClassCell
+            key={`${cls.name}-${cls.day}-${cls.timeStart}-${i}`}
+            cls={cls}
+            clash={clash}
+            compact={items.length > 1}
+            style={{
+              top: top + 2,
+              height: (dur / 60) * ROW_H - 4,
+              left: `calc(${(i * 100) / items.length}% + 2px)`,
+              width: `calc(${100 / items.length}% - 4px)`,
+            }}
+          />
+        )
+      })}
+    </div>
+  )
 }
 
 interface ScheduleTableProps {
@@ -65,127 +115,34 @@ interface ScheduleTableProps {
   onMoveClass: (from: ClassItem, to: ClassItem) => void
 }
 
-export default function ScheduleTable({
-  classes,
-  onMoveClass,
-}: ScheduleTableProps) {
+export default function ScheduleTable({ classes, onMoveClass }: ScheduleTableProps) {
   const { t, dayShort } = useLanguage()
-  // useDrop below is memoized once, so read the latest translator through a ref
-  const tRef = useRef(t)
-  tRef.current = t
 
   return (
-    <div className="p-4 overflow-visible"> {/* Remove scroll container */}
-      <div className="w-full"> {/* Ensure full width layout */}
-        <table className="min-w-full table-fixed border-collapse border border-gray-300">
-          <thead>
-            <tr>
-              <th className="w-20 border border-gray-300 bg-gray-100"></th>
-              {days.map((day) => (
-                <th
-                  key={day}
-                  className="border border-gray-300 bg-gray-100 text-center font-semibold"
-                >
-                  {dayShort(day)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {schedule.map((time) => (
-              <tr key={time}>
-                <td className="border border-gray-300 text-center text-sm font-medium bg-gray-50">
-                  {time}
-                </td>
-                {days.map((day) => {
-                  const matching = classes.filter(
-                    (cls) =>
-                      dayMap[normalizeDay(cls.day)] === day &&
-                      slotFor(cls.timeStart) === time
-                  )
-
-                  const hasClash = hasInternalClash(matching)
-
-                  const [{ isOver }, dropRef] = useDrop(() => ({
-                    accept: ItemTypes.CLASS,
-                    drop: (dragged: ClassItem) => {
-                      const newClass: ClassItem = {
-                        ...dragged,
-                        day: reverseDayMap[day],
-                        timeStart: time,
-                        timeEnd: calculateEndTime(time),
-                      }
-
-                      const isSame =
-                        dragged.name === newClass.name &&
-                        dragged.day === newClass.day &&
-                        dragged.timeStart === newClass.timeStart
-
-                      if (isSame) return
-
-                      const conflicts = isClashing(newClass, classes, dragged)
-
-                      if (conflicts.length > 0) {
-                        window.dispatchEvent(
-                          new CustomEvent("schedule-warning", {
-                            detail: tRef.current("clashWith", {
-                              list: conflicts
-                                .map((c) =>
-                                  tRef.current("clashItem", {
-                                    name: c.name,
-                                    start: c.timeStart,
-                                    end: c.timeEnd,
-                                  })
-                                )
-                                .join(", "),
-                            }),
-                          })
-                        )
-                      }
-
-                      onMoveClass(dragged, newClass)
-                    },
-                    collect: (monitor) => ({
-                      isOver: monitor.isOver(),
-                    }),
-                  }))
-
-                  const localRef = useRef<HTMLTableDataCellElement | null>(null)
-                  const setRefs = (el: HTMLTableDataCellElement | null) => {
-                    localRef.current = el
-                    dropRef(el)
-                  }
-
-                  return (
-                    <td
-                      key={`${day}|${time}`}
-                      ref={setRefs}
-                      className={`border align-top p-1 transition-colors ${
-                        isOver ? "bg-blue-100" : hasClash ? "bg-red-100" : ""
-                      }`}
-                    >
-                      {matching.map((cls, i) => (
-                        <DraggableClassCell
-                          key={`${cls.name}-${cls.day}-${cls.timeStart}-${i}`}
-                          cls={cls}
-                          span={1}
-                          dropRef={() => {}}
-                          isOver={false}
-                        />
-                      ))}
-                      {hasClash && (
-                        <div className="text-[10px] text-red-600 font-medium mt-1">
-                          {t("clashDetected")}
-                        </div>
-                      )}
-                    </td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div className="overflow-hidden rounded-xl border border-purple-100">
+      <div className={`${GRID} bg-purple-950 text-white text-[11px] sm:text-sm font-bold`}>
+        <div className="py-3 text-center text-[10px] sm:text-sm">{t("timeCol")}</div>
+        {days.map((d) => (
+          <div key={d} className="py-3 text-center border-l border-purple-800/60">{dayShort(d)}</div>
+        ))}
       </div>
+      {schedule.map((time) => (
+        <div key={time} className={GRID}>
+          <div style={{ height: ROW_H }} className="flex items-center justify-center border-b border-r border-purple-100 bg-purple-50/60 text-[10px] sm:text-sm font-semibold text-purple-950">
+            {time}
+          </div>
+          {days.map((day) => (
+            <Cell
+              key={`${day}|${time}`}
+              day={day}
+              time={time}
+              allClasses={classes}
+              onMoveClass={onMoveClass}
+              items={classes.filter((c) => dayMap[normalizeDay(c.day)] === day && slotFor(c.timeStart) === time)}
+            />
+          ))}
+        </div>
+      ))}
     </div>
   )
 }

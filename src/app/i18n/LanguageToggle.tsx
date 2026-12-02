@@ -10,7 +10,7 @@ export default function LanguageToggle() {
   const label = (active: boolean): React.CSSProperties => ({
     position: "relative",
     textAlign: "center",
-    color: active ? "#7f1d1d" : "#ffffff",
+    color: active ? "#4c1d95" : "#ffffff",
     transition: "color 0.2s ease",
   })
 

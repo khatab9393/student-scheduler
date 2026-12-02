@@ -204,83 +204,39 @@ const ExcelReader: React.FC<ExcelUploadProps> = ({ onUpload }) => {
   }
 
   return (
-    <div className="p-4 space-y-4">
-      <input
-        ref={inputRef}
-        type="file"
-        accept=".xlsx, .xls, .pdf"
-        onChange={handleFile}
-        className="hidden"
-      />
+    <div id="upload" className="space-y-3">
+      <input ref={inputRef} type="file" accept=".xlsx, .xls, .pdf" onChange={handleFile} className="hidden" />
 
-      <div className="flex flex-col gap-3 items-start">
-        <button
+      {!hasUploaded ? (
+        <div
+          onDragEnter={handleDragEnter}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
           onClick={() => inputRef.current?.click()}
-          className="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700"
+          role="button"
+          tabIndex={0}
+          className={`cursor-pointer flex flex-col items-center justify-center text-center rounded-2xl border-2 border-dashed px-6 py-8 transition-colors ${
+            isDragging ? "border-purple-600 bg-purple-100" : "border-purple-300 bg-purple-50 hover:bg-purple-100/70"
+          }`}
         >
-          {t("uploadFile")}
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#4c1d95" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="mb-2">
+            <path d="M7 18a4 4 0 01-.5-7.97A5.5 5.5 0 0117 8.5a4.5 4.5 0 01.5 9H16"/><path d="M12 21v-9M8.5 15L12 11.5 15.5 15"/>
+          </svg>
+          <p className="text-base font-bold text-purple-950">{isDragging ? t("dropHere") : t("uploadFile")}</p>
+          <p className="text-xs text-purple-900/70 mt-1">{t("uploadHint")}</p>
+          <p className="text-[11px] text-purple-900/50 mt-1">{t("fileTypes")}</p>
+        </div>
+      ) : (
+        <button
+          onClick={() => setHasUploaded(false)}
+          className="w-full text-sm font-semibold text-purple-700 bg-white border border-purple-100 rounded-2xl py-3 hover:bg-purple-50"
+        >
+          {t("uploadDifferent")}
         </button>
+      )}
 
-        {/* Drag & drop zone — hidden once a file has been uploaded */}
-        {!hasUploaded && (
-          <div
-            onDragEnter={handleDragEnter}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            onClick={() => inputRef.current?.click()}
-            role="button"
-            tabIndex={0}
-            className="cursor-pointer flex flex-col items-center justify-center text-center transition-colors w-full"
-            style={{
-              maxWidth: "520px",
-              height: "220px",
-              borderRadius: "16px",
-              border: `2px dashed ${isDragging ? "#2563eb" : "#93c5fd"}`,
-              backgroundColor: isDragging ? "#eff6ff" : "#f8fafc",
-            }}
-          >
-            <svg
-              width="40"
-              height="40"
-              viewBox="0 0 24 24"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              style={{ marginBottom: "10px" }}
-            >
-              <path
-                d="M12 16V4M12 4L7 9M12 4l5 5"
-                stroke={isDragging ? "#2563eb" : "#3b82f6"}
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"
-                stroke={isDragging ? "#2563eb" : "#3b82f6"}
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <p className="text-base font-medium" style={{ color: isDragging ? "#2563eb" : "#374151" }}>
-              {isDragging ? t("dropHere") : t("dragDrop")}
-            </p>
-            <p className="text-sm text-gray-400 mt-1">{t("fileTypes")}</p>
-          </div>
-        )}
-
-        {hasUploaded && (
-          <button
-            onClick={() => setHasUploaded(false)}
-            className="text-sm text-blue-600 hover:underline"
-          >
-            {t("uploadDifferent")}
-          </button>
-        )}
-      </div>
-
-      {message && <p className="text-sm text-center">{t(message)}</p>}
+      {message && <p className="text-sm text-center text-purple-950">{t(message)}</p>}
     </div>
   )
 }

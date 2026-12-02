@@ -2,7 +2,6 @@ import type { Metadata } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
 import { LanguageProvider } from "./i18n/LanguageContext"
-import Header from "./components/Header"
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -27,14 +26,11 @@ export default function RootLayout({
   return (
     <html lang="en" className="scroll-smooth">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-gray-50 min-h-screen flex flex-col overflow-x-hidden`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-purple-50/40 min-h-screen flex flex-col overflow-x-hidden`}
       >
         <LanguageProvider>
-          {/* Header (scrolls with the page, not pinned) */}
-          <Header />
-
           {/* Main content area fills all remaining vertical space, full width */}
-          <main className="flex-grow w-full px-4 py-8 sm:py-12">
+          <main className="flex-grow w-full">
             {children}
           </main>
         </LanguageProvider>

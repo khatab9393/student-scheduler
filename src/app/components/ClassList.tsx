@@ -1,10 +1,14 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useState, useEffect } from "react"
 import { isClashing } from "../utils/clashDetector"
 import SearchBar from "./SearchBar"
 import type { GroupedClass } from "../utils/FilterClasses"
 import { useLanguage } from "../i18n/LanguageContext"
+import { courseColor } from "../utils/colors"
+
+const PencilIcon = () => (<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>)
+const TrashIcon = () => (<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>)
 
 export interface ClassItem {
   name: string
@@ -71,6 +75,12 @@ export default function ClassList({
   const [newCourse, setNewCourse] = useState<Partial<ClassItem>>({})
   const [addingCourse, setAddingCourse] = useState<string | null>(null)
   const [newSession, setNewSession] = useState<Partial<ClassItem>>({})
+
+  useEffect(() => {
+    const open = () => { setAddingCourseMode(true); setNewCourse({}); setEditWarning(null) }
+    window.addEventListener("open-add-course", open)
+    return () => window.removeEventListener("open-add-course", open)
+  }, [])
 
   const grouped = classes.reduce<Record<string, ClassItem[]>>((acc, cls) => {
     if (!acc[cls.name]) acc[cls.name] = []
@@ -220,7 +230,7 @@ export default function ClassList({
   }
 
   return (
-    <div className="bg-white border border-gray-300 rounded-md p-4 shadow-sm">
+    <div className="bg-white border border-purple-100 rounded-2xl p-4 shadow-sm">
       {searchBar && (
         <div className="mb-4">
           <SearchBar
@@ -231,21 +241,21 @@ export default function ClassList({
       )}
 
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-md font-semibold text-gray-800">{t("classList")}</h2>
+        <h2 className="text-base font-bold text-purple-950">{t("classList")}</h2>
         <button
           onClick={() => {
             setAddingCourseMode(true)
             setNewCourse({})
             setEditWarning(null)
           }}
-          className="text-sm text-blue-600 hover:underline"
+          className="text-sm font-semibold text-purple-700 hover:underline"
         >
           {t("addCourse")}
         </button>
       </div>
 
       {addingCourseMode && (
-        <div className="flex flex-wrap items-center gap-2 mb-4 bg-blue-50 p-2 rounded">
+        <div className="flex flex-wrap items-center gap-2 mb-4 bg-purple-50 p-2 rounded">
           <input
             type="text"
             placeholder={t("courseName")}
@@ -327,13 +337,14 @@ export default function ClassList({
           {classNames.map((name) => (
             <div
               key={name}
-              className="border border-gray-200 rounded-md p-3 bg-gray-50"
+              style={{ borderLeft: `5px solid ${courseColor(name).border}` }}
+              className="border border-purple-100 rounded-xl p-3 bg-white shadow-sm"
             >
               <div className="font-semibold text-sm mb-2">
                 {name}
                 <button
                   onClick={() => setAddingCourse(name)}
-                  className="ml-4 text-blue-500 hover:underline text-xs"
+                  className="ml-4 text-purple-700 hover:underline text-xs"
                 >
                   {t("addSession")}
                 </button>
@@ -444,15 +455,15 @@ export default function ClassList({
                           <div className="flex gap-2 mt-1 sm:mt-0">
                             <button
                               onClick={() => handleEdit(cls)}
-                              className="text-blue-500 hover:underline text-xs"
+                              className="text-purple-700 hover:underline text-xs"
                             >
-                              {t("edit")}
+                              <span title={t("edit")}><PencilIcon /></span>
                             </button>
                             <button
                               onClick={() => handleRemoveSession(cls)}
                               className="text-red-500 hover:underline text-xs"
                             >
-                              {t("removeSession")}
+                              <span title={t("removeSession")}><TrashIcon /></span>
                             </button>
                           </div>
                         </div>
@@ -462,7 +473,7 @@ export default function ClassList({
                 })}
 
                 {addingCourse === name && (
-                  <div className="mt-2 flex flex-wrap gap-2 bg-blue-50 p-2 rounded">
+                  <div className="mt-2 flex flex-wrap gap-2 bg-purple-50 p-2 rounded">
                     <select
                       value={newSession.day || ""}
                       onChange={(e) =>
